@@ -13,7 +13,7 @@ jongwan의 Claude Code 플러그인 마켓플레이스. 열 개의 플러그인�
 | **dlc** | 0.1.0 | 스킬 10 | AI-DLC 방법론의 명시 호출형 생명주기 스킬셋. 라우터(dlc) + 스테이지 9개(init·analyze·intent·practices·requirements·design·plan·build·verify), 프로파일 3개(full·express·bugfix). 산출물·진행 상태를 `docs/dlc/`에 남기고 python3 stdlib 스크립트가 상태 전이·다음 단계 판정·산출물 검사를 맡는다. |
 | **ezpz** | 0.1.0 | 스킬 1 | 이지피지. 조건·규칙·흐름이 실제 화면이나 결과에 어떻게 나타나는지 목업·칸 격자·흐름·시간표 그림으로 한 장면씩 보여 주는 그림책 형식 설명 문서(HTML). 표지에 확인할 것, 마지막 장에 조직이 정할 것. 게시 전 점검 스크립트 포함. |
 | **breach-watch** | 0.2.0 | 스킬 3 | 최근 국내·해외 해킹 사고(AI 관여 포함)를 근본 원인별로 분류한 버전 관리 카탈로그(사건 85·점검 57)로 현재 시스템을 읽기 전용 점검(breach-audit), 쉬운 HTML 보고서 생성(breach-report), 새 사고 조사·카탈로그 버전 갱신(breach-update). 증분 점검 지원. |
-| **herdr-flow** | 0.3.0 | 스킬 8 · agent 7 | Herdr 위에서 오케스트레이터 세션이 계획·지시·대조를, 하위 세션이 구현을 맡는 작업 방식. 진입점(herdr-flow)·계획(herdr-flow-plan)·지시서(herdr-flow-brief)·대조(herdr-flow-verify)·승인 게이트(herdr-flow-gate)·설계 토론(herdr-flow-debate)·마무리(herdr-flow-close)·인계(herdr-handoff). 일 종류마다 모델을 정해 둔 페르소나 agent 7개를 새 탭 세션과 서브에이전트에 같이 쓴다. |
+| **herdr-flow** | 0.3.2 | 스킬 8 · agent 7 | Herdr 위에서 오케스트레이터 세션이 계획·지시·대조를, 하위 세션이 구현을 맡는 작업 방식. 진입점(herdr-flow)·계획(herdr-flow-plan)·지시서(herdr-flow-brief)·대조(herdr-flow-verify)·승인 게이트(herdr-flow-gate)·설계 토론(herdr-flow-debate)·마무리(herdr-flow-close)·인계(herdr-handoff). 일 종류마다 모델을 정해 둔 페르소나 agent 7개를 새 탭 세션과 서브에이전트에 같이 쓴다. |
 
 ## 구성
 
