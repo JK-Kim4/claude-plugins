@@ -16,7 +16,7 @@ dirty=0
 for repo in "$@"; do
   s=$(git -C "$repo" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
   up=$(git -C "$repo" rev-list --count '@{u}..HEAD' 2>/dev/null || echo "upstream 없음")
-  echo "$repo: 변경 $s줄, push 안 된 커밋 $up"
+  echo "${repo}: 변경 ${s}줄, push 안 된 커밋 ${up}"
   { [ "$s" != 0 ] || [ "$up" != 0 ]; } && dirty=1
 done
 [ "$dirty" = 0 ] || { echo "정리 안 된 작업 트리가 있어 닫지 않음 — 확인 후 다시"; exit 1; }
