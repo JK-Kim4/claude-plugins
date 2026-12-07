@@ -28,6 +28,11 @@ archive/<스킬명>/<YYYY-MM-DD>/   교체되기 직전의 스킬 디렉터리 �
 | `herdr-flow-verify` | [`herdr-flow-verify/2026-11-18/`](herdr-flow-verify/2026-11-18/) | herdr-flow 0.2.0 | 오케스트레이터가 done 기록, 약속한 후속 예약·운영 세션 화면 확인(herdr-flow 0.3.0) |
 | `herdr-handoff` | [`herdr-handoff/2026-11-18/`](herdr-handoff/2026-11-18/) | herdr-flow 0.2.0 | 공용 디렉터리 설명 문구만 변경(herdr-flow 0.3.0) |
 | `herdr-handoff` | [`herdr-handoff/2026-12-02/`](herdr-handoff/2026-12-02/) | herdr-flow 0.3.0 | 인계가 끝나면 앞 세션 탭과 역할을 다한 하위 세션을 기본으로 닫음(herdr-flow 0.3.1) |
+| `herdr-flow`(공용 묶음) | [`herdr-flow/2026-12-07/`](herdr-flow/2026-12-07/) | herdr-flow 0.3.2 | 감시를 `watch.py`(daemon·relay, blocked 감지, 화면 알림)로 교체, 하위 세션 AskUserQuestion 금지·[대기 재알림](herdr-flow 0.4.0) |
+| `herdr-flow-verify` | [`herdr-flow-verify/2026-12-07/`](herdr-flow-verify/2026-12-07/) | herdr-flow 0.3.2 | 감시 켜는 법·유지 기준·BLOCKED 처리 표(herdr-flow 0.4.0) |
+| `herdr-flow-brief` | [`herdr-flow-brief/2026-12-07/`](herdr-flow-brief/2026-12-07/) | herdr-flow 0.3.2 | 기동 턴에 감시 켜기, 지시서 고정 절에 질문 금지·재알림·확인 창 피하기(herdr-flow 0.4.0) |
+| `herdr-flow-close` | [`herdr-flow-close/2026-12-07/`](herdr-flow-close/2026-12-07/) | herdr-flow 0.3.2 | 감시는 하위 세션을 모두 닫은 뒤 멈춤(herdr-flow 0.4.0) |
+| `herdr-handoff` | [`herdr-handoff/2026-12-07/`](herdr-handoff/2026-12-07/) | herdr-flow 0.3.2 | 인계 때 감시 daemon 넘기는 순서(herdr-flow 0.4.0) |
 | `herdr-flow`(공용 묶음) | [`herdr-flow/2026-12-02/`](herdr-flow/2026-12-02/) | herdr-flow 0.3.0 | 공용 규칙: 인계를 끝낸 세션은 자기 탭도 닫음, 유지는 프롬프트로 지정한 것만(herdr-flow 0.3.1) |
 | `herdr-flow-close` | [`herdr-flow-close/2026-12-02/`](herdr-flow-close/2026-12-02/) | herdr-flow 0.3.0 | 역할을 다한 하위 세션은 묻지 않고 닫는다는 문구(herdr-flow 0.3.1) |
 
