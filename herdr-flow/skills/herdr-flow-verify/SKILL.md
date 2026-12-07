@@ -10,27 +10,71 @@ argument-hint: "[작업 폴더 또는 단계 ID]"
 
 먼저 읽을 것: `<skills>/herdr-flow/shared/rules.md` 4~7절. 스크립트: `<skills>/herdr-flow/scripts/`.
 
-## 1. 감시는 한 번만 건다
+## 1. 감시 — 하위 세션을 띄우는 순간 켜고, 하나라도 있는 동안 끊지 않는다
 
-하위 세션이 실제로 일하는 동안만 건다. 이미 걸려 있으면 다시 걸지 않는다.
+감시는 두 부분이다. 둘 다 `<skills>/herdr-flow/scripts/watch.py` 하나로 돈다.
+
+| 부분 | 하는 일 | 켜는 법 | 끝나는 때 |
+|---|---|---|---|
+| daemon | INBOX를 15초마다 **파일 전체로 다시 읽어** 새 줄을 찾고(덧붙이기·다시 쓰기·`- ` 없는 줄 모두), `herdr agent list`로 **같은 워크스페이스의 모든 하위 세션**(오케스트레이터 자신만 뺌, 이름 고정 없음)의 `blocked`(권한 확인 창·질문 창)·새 세션·사라짐을 찾아 `<작업 폴더>/reports/.watch/events.log`에 쌓는다 | **Bash `run_in_background` + 샌드박스 밖**(`dangerouslyDisableSandbox: true`). herdr 소켓이 샌드박스 안에서 막히기 때문이다 | 만료 없음. 오케스트레이터 패널이 사라지면 스스로 끝남. 마무리 때 TaskStop |
+| relay | events.log에서 아직 안 넘긴 줄만 내보내 오케스트레이터를 깨운다. 넘긴 위치를 `.watch/relay.cursor`에 남겨 다시 켜도 그 사이 줄을 잃지 않는다. daemon heartbeat가 90초 넘게 멈추면 `감시멈춤` 한 줄 | **Monitor**(샌드박스 안, herdr를 부르지 않음) | 30분마다 만료 → 그때마다 같은 명령으로 다시 건다 |
 
 ```
-Monitor(
-  description: "<작업> INBOX 새 보고 줄",
-  command: "<skills>/herdr-flow/scripts/inbox-watch.sh <작업 폴더>/reports/INBOX.md",
-  timeout_ms: 1800000
-)
+# 1) daemon — 한 번. 이미 돌고 있으면 「이미 실행 중」을 내고 바로 끝난다(두 번 켜도 안전)
+Bash(run_in_background: true, dangerouslyDisableSandbox: true,
+     command: "python3 <skills>/herdr-flow/scripts/watch.py daemon <작업 폴더>/reports/INBOX.md")
+
+# 2) relay — 만료 알림이 올 때마다 다시
+Monitor(description: "<작업> 하위 세션 감시(INBOX·blocked)",
+        command: "python3 <skills>/herdr-flow/scripts/watch.py relay <작업 폴더>/reports/INBOX.md",
+        timeout_ms: 1800000)
+
+# 살아 있는지 — 턴을 시작할 때, 하위 세션을 띄울 때
+python3 <skills>/herdr-flow/scripts/watch.py status <작업 폴더>/reports/INBOX.md
 ```
 
-- Monitor는 최대 30분이면 끝난다. 만료 알림이 오면 하위 세션이 아직 일하는 중일 때만 같은 명령으로 다시 건다. 다시 걸기 전에 `tail -5 INBOX.md`로 그 사이 놓친 줄이 없는지 본다(`tail -n 0`이라 만료 사이 줄은 안 나온다).
-- Monitor 안에서는 herdr를 부르지 않으므로 샌드박스 안에서 돌아간다.
+- **언제 켜나**: 첫 하위 세션을 `spawn.sh`로 띄우는 같은 턴에. `herdr-flow-brief` 6절, 인계를 받은 첫 턴(`herdr-handoff`)도 같다.
+- **언제까지**: 이 워크스페이스에 하위 세션이 **하나라도 있는 동안**. 하위 세션이 모두 `[대기]`여도 멈추지 않는다(대기 중에도 권한 창·새 줄이 생긴다). 하위 세션을 모두 닫은 뒤에만 멈춘다(`herdr-flow-close`).
+- **relay 만료 알림이 오면** 하위 세션이 남아 있는 한 같은 Monitor를 그 턴에 다시 건다. 줄은 잃지 않는다. 다시 걸지 않은 채 5분 넘게 알림이 쌓이면 daemon이 사용자 화면에 직접 알린다(아래).
+- **`감시멈춤`이 오거나 `status`가 `alive=False`면** daemon을 같은 명령으로 다시 켠다. 그 사이 INBOX 줄은 다시 켤 때 이어서 나온다(지난 내용과 비교하므로).
+- daemon이 시작하자마자 `herdr agent list 실패`로 끝나면 샌드박스 안에서 켠 것이다. 샌드박스 밖으로 다시.
+- `.watch/`는 감시 상태 폴더다. 지우지 않는다(지우면 INBOX 기준이 사라져 다음 켤 때 그때 내용을 새 기준으로 삼는다).
 
-- 모든 하위 세션이 `[대기]`(사용자 결정 대기)거나 끝났으면 감시를 멈춘다(TaskStop).
+### 마지막 안전장치 — 오케스트레이터가 못 볼 때 사용자 화면에 직접
+
+daemon은 아래 셋에서 `herdr notification show`(Herdr 화면 알림, 소리 `request`)를 띄운다. 오케스트레이터가 바쁘거나 relay를 다시 걸지 않아도 사용자가 알 수 있다.
+
+| 언제 | 알림 |
+|---|---|
+| 하위 세션이 `blocked`로 3분 넘게 있음(3분마다 다시) | 「<이름> N분째 창에서 멈춤」 + 화면 끝 몇 줄 |
+| events.log에 relay가 5분 넘게 안 읽은 줄이 있음(5분마다 다시) | 「오케스트레이터가 감시 알림을 안 읽음」 |
+| INBOX에 `[대기 재알림]` 줄 | 그 줄 |
+
+오케스트레이터 탭(Claude Code)이 꺼지면 그 안에서 켠 daemon도 함께 꺼진다. 그때는 이 알림도 없다 — 오케스트레이터 탭을 닫지 않는 것이 전제다.
+
+### `BLOCKED` 알림이 오면 — 창을 읽고 그 자리에서 처리
+
+`blocked`는 Herdr가 그 세션 화면에서 승인·질문 창을 알아본 상태다. yolo(`cc`)여도 뜨는 창이 있다(폴더 신뢰 확인, 위험한 `rm` 형태 확인, AskUserQuestion). 그대로 두면 하위 세션은 무한정 멈춘다.
+
+1. 화면을 읽는다: `herdr agent read <이름> --source visible --lines 40`(알림에 끝 몇 줄이 붙어 오지만 판단은 전체 화면으로).
+2. 판단한다:
+
+| 창 내용 | 오케스트레이터가 할 일 |
+|---|---|
+| 지시서 범위 안의 로컬·읽기 작업(작업 폴더 안 파일, 테스트, 읽기 조회, 지시서가 정한 작업 트리 신뢰) | 승인 키를 보낸다(`herdr agent send-keys <이름> <키>`, 선택지 화면이면 방향키로 고른 뒤 `enter`). 보낸 뒤 상태가 `working`/`idle`로 바뀌었는지 본다 |
+| 운영 쓰기, 시크릿을 화면·파일에 내는 명령, 지시서 범위 밖, 되돌리기 어려운 삭제 | 거절(`esc` 또는 「No」)하고 다른 방법을 `send.sh`로 지시한다(예: `rm` 대신 덮어쓰기, 결과를 스크립트로 남기고 [대기]) |
+| 하위 세션이 AskUserQuestion으로 물음 | 오케스트레이터가 답할 수 있으면 답을 고르고, 사용자 결정이면 `esc`로 닫고 「질문은 INBOX [대기]로만」이라고 지시한 뒤 사용자에게 **결정 하나**만 묻는다(`rules.md` 7절) |
+| 판단할 수 없음 | 그때만 사용자에게 창 내용과 선택지를 한 줄로 묻는다 |
+
+3. 기록한다: 무엇을 승인·거절했는지 한 줄을 `decisions.md`가 아니라 INBOX에 오케스트레이터 이름으로 덧붙이고(`echo "- … [<오케스트레이터>] <이름> 창 처리: <창 내용 요약> → 승인|거절|사용자에게 물음" >> INBOX.md`), 체크리스트가 있으면 `log`에 note. 사용자 결정이었으면 원문을 `decisions.md`에.
+
+`풀림`·`새세션`·`사라짐`은 기록만 하고 넘어간다. `사라짐`이 일을 끝내지 않은 세션이면 INBOX 마지막 줄과 결과 파일을 보고 다시 맡길지 정한다.
+
 - 정해진 시각에 직접 대조할 회차(배포 뒤 첫 실발송 등)가 있으면 따로 깨운다: `Bash(run_in_background) <skills>/herdr-flow/scripts/wake-at.sh "<YYYY-MM-DD HH:MM>" "<할 일>"`. 대조할 데이터가 쌓이도록 회차 2~3분 뒤로 잡는다. 체크리스트에는 미리 `start`를 쓰지 않는다.
 - 트래픽 없는 dev에는 시간 감시를 걸지 않는다. 시험 결과 확인으로 끝.
 - 답에 시각이나 다른 세션 끝에 묶인 약속(「감시 끝나면 대조」「16:30에 확인」)을 썼으면 그 턴에 `wake-at.sh`나 Monitor를 건다. 턴을 끝내기 전에 약속한 시각마다 짝이 되는 깨우기가 있는지 본다.
 - 운영 배포·실행 세션은 깨어났을 때 INBOX만 보지 말고 화면도 본다: `herdr agent read <이름> --source recent --lines 40`. 비용 오류·확인 화면에 멈춘 세션은 INBOX에 아무것도 쓰지 않는다.
-- 쓰지 않는 방식: 화면 끝 grep, `agent list` idle 폴링, 10분짜리 `until` 루프를 반복해서 다시 걸기.
+- 쓰지 않는 방식: `tail -F | grep | cut` 같은 파이프(줄이 버퍼에 갇힘), 세션 이름을 고정한 grep(새 세션 줄을 놓침), `tail -n 0`(만료 사이 줄을 놓침), Monitor 안에서 herdr 부르기(샌드박스에서 소켓 실패), 10분짜리 `until` 루프를 반복해서 다시 걸기.
 
 ## 2. 새 줄 분류
 

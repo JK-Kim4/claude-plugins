@@ -63,11 +63,14 @@ herdr-flow(진입점) → herdr-flow-plan(계획) ─┬→ herdr-flow-debate(�
 | `scripts/latest-codex-model.sh` | Codex 모델 목록에서 계열(astra 등)의 가장 높은 버전 고르기 |
 | `scripts/send.sh` | 지시 전송, working 확인, 안 먹으면 Enter 한 번 |
 | `scripts/ctx.sh` | 세션별 컨텍스트 %(세션 기록 jsonl 마지막 usage / 1M) |
-| `scripts/inbox-watch.sh` | INBOX 새 보고 줄만 내보내기(Monitor용) |
+| `scripts/watch.py` | 오케스트레이터 감시. daemon(샌드박스 밖 `run_in_background`, 만료 없음)이 INBOX 전체 다시 읽기·하위 세션 `blocked`(권한·질문 창)를 모으고, relay(Monitor)가 오케스트레이터를 깨운다. 아무도 안 읽거나 창이 오래가면 `herdr notification`으로 사용자 화면에 직접 알림. 단위 테스트 `scripts/tests/` |
+| `scripts/remind-after.sh` | `[대기]`를 남긴 하위 세션이 N분 뒤 스스로 깨어나는 타이머(답이 없으면 `[대기 재알림]`) |
 | `scripts/wake-at.sh` | 정해진 KST 시각에 깨우기(백그라운드 Bash용) |
 | `scripts/close.sh` | 작업 트리 확인 후 하위 세션 탭 닫기 |
 
 ## 설계에서 지킨 것
+
+**하위 세션은 무한정 멈추지 않는다.** 하위 세션은 사용자에게 묻지 않고(AskUserQuestion 금지) INBOX `[대기]`만 쓰며, 답이 없으면 스스로 깨어나 `[대기 재알림]`을 쓴다. yolo에서도 뜨는 확인 창(`blocked`)은 오케스트레이터 감시가 잡아 그 턴에 승인·거절하고, 오케스트레이터가 못 보면 감시가 Herdr 화면 알림으로 사용자에게 직접 알린다.
 
 **보고는 파일 한 줄로만 받는다.** 하위 세션이 herdr로 오케스트레이터에게 직접 보고하면 사용자가 그 탭에 치는 입력과 섞인다. 하위 세션은 `reports/INBOX.md`에 단계 시작·끝·막힘마다 한 줄을 덧붙이고, 오케스트레이터는 감시를 한 번 걸어 받는다.
 

@@ -21,6 +21,7 @@
 | `briefs/<단계 ID>-<짧은 이름>.md` | 오케스트레이터 | 지시서 한 장 = 하위 세션 한 일. 공통 규칙은 `briefs/<묶음>-공통-규칙.md` |
 | `results/<단계 ID>.md` (+ `.diff`) | 하위 세션 | 결과 파일 |
 | `reports/INBOX.md` | 하위 세션(덧붙이기만) | 보고 한 줄씩. 첫 줄 `# INBOX` |
+| `reports/.watch/` | 감시 스크립트(`scripts/watch.py`) | 감시 상태: `events.log`(알림 줄), `inbox.snapshot`(지난 INBOX), `relay.cursor`(넘긴 위치), `heartbeat`, `daemon.pid`. 손으로 고치거나 지우지 않는다 |
 | `reports/<YYMMDD>-<주제>.<ext>` | 오케스트레이터 | 사람과 HTML로 소통한 문서 아카이브(요구사항 명확화·설계 논의·결과 공유). `INBOX.md`와 같은 폴더에 두고 이름으로 구분한다. 거기서 나온 결정은 `decisions.md` 근거 칸에 링크한다 |
 | `design/` | 설계 단계 | 설계 과정 산출물(intake·clarify·design·confirm·log 등). 설계가 확정되면 결론은 `plan.md`·`decisions.md`로 올리고 `plan.md`의 「관련 문서」에서 링크한다 |
 | `backups/<작업 폴더 이름>/<YYMMDD>-<일>/` (`docs` 밖) | 하위 세션 | 바꾸기 전 원본(설정 JSON, 대상 목록) |
