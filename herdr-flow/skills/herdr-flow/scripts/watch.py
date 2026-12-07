@@ -94,12 +94,11 @@ FIRST_TAG = re.compile(r'\[([^\]]+)\]')
 
 
 def line_author(line):
-    """보고 줄 형식 「… KST [이름] …」의 첫 [..]가 쓴 세션. [대기] 같은 표시는 이름이 아니다."""
-    m = FIRST_TAG.search(line)
-    if not m:
-        return ''
-    tag = m.group(1)
-    return '' if tag.startswith('대기') or tag.startswith('인계') else tag
+    """보고 줄 형식 「… KST [이름] …」에서 쓴 세션. 앞에 붙은 [대기]·[대기 재알림]·[인계 필요] 표시는 건너뛴다."""
+    for tag in FIRST_TAG.findall(line):
+        if not (tag.startswith('대기') or tag.startswith('인계')):
+            return tag
+    return ''
 
 
 def is_self_line(line, self_name):
@@ -172,7 +171,8 @@ class Watcher:
     """daemon의 판단만 담는다. 입출력(herdr·파일)은 밖에서 넣어 준다.
     emit(kind, text), notify(title, body), excerpt(pane)를 받는다."""
 
-    def __init__(self, my_pane, self_name, args, emit, notify, excerpt):
+    def __init__(self, my_pane, self_name, args, emit, notify, excerpt, snapshot=''):
+        self.snapshot = snapshot       # 지난 INBOX 내용. 파일 쓰기가 실패해도 같은 줄을 다시 내지 않게 메모리가 기준
         self.my_pane = my_pane
         self.my_ws = my_pane.split(':')[0]
         self.self_name = self_name
@@ -183,6 +183,8 @@ class Watcher:
         self.quiet_since = {}          # pane -> working에서 멈춘 시각(그 뒤 그 이름의 INBOX 줄이 없으면 알림)
         self.realerted = set()         # 이미 화면 알림을 낸 [대기 재알림] 줄
         self.last_line_at = {}         # 쓴 세션 이름 -> 마지막 INBOX 줄을 받은 시각
+        self.last_line = {}            # 쓴 세션 이름 -> 마지막 INBOX 줄
+        self.last_excerpt = {}         # pane -> 마지막 BLOCKED 때 화면 발췌
         self.self_miss = 0
         self.first = True
         self.herdr_fail = False
@@ -191,8 +193,11 @@ class Watcher:
         self.behind_since = None
         self.behind_notified = 0.0
 
-    def inbox_step(self, prev, cur, t):
+    def inbox_step(self, cur, t):
         """새 snapshot과 내보낸 줄. snapshot을 바꾸지 않을 때는 (None, [])."""
+        prev = self.snapshot
+        if not cur.strip() and prev.strip():
+            return None, []            # 파일이 없거나 비었음 — 지웠다 다시 만드는 중일 수 있어 기준을 바꾸지 않는다
         if cur == prev:
             self.pending_shrink = None
             return None, []
@@ -201,6 +206,7 @@ class Watcher:
             self.pending_shrink = cur
             return None, []
         self.pending_shrink = None
+        self.snapshot = cur
         out = []
         for line in new_lines(prev, cur):
             if is_self_line(line, self.self_name):
@@ -210,6 +216,7 @@ class Watcher:
             author = line_author(line)
             if author:
                 self.last_line_at[author] = t
+                self.last_line[author] = line
             for pane, name in self.names.items():
                 if author and author == name:
                     self.quiet_since.pop(pane, None)
@@ -250,11 +257,15 @@ class Watcher:
                 self.emit('새세션', f'{name}({pane}) {st}')
             if st == 'blocked' and old != 'blocked':
                 rel = self.released_at.pop(pane, None)
-                if not (rel is not None and pane in self.blocked_since):
+                ex = self.excerpt(pane)
+                flap = rel is not None and pane in self.blocked_since and ex == self.last_excerpt.get(pane)
+                if not flap:
+                    # 처음 막혔거나, 풀린 뒤 다른 창이 떴다(승인 직후 다음 창) — 오케스트레이터를 깨운다
                     self.blocked_since[pane] = t
                     self.blocked_notified[pane] = 0.0
-                    self.emit('BLOCKED', f'{name}({pane}) 권한·질문 창에서 멈춤 — 화면: {self.excerpt(pane)}')
-                # 풀린 지 REBLOCK_GRACE 안에 다시 blocked면 흔들린 것 — 처음 멈춘 시각을 그대로 두고 다시 알리지 않는다
+                    self.emit('BLOCKED', f'{name}({pane}) 권한·질문 창에서 멈춤 — 화면: {ex}')
+                self.last_excerpt[pane] = ex
+                # 같은 화면으로 REBLOCK_GRACE 안에 다시 blocked면 감지가 흔들린 것 — 처음 멈춘 시각을 그대로 둔다
             elif old == 'blocked':
                 self.released_at[pane] = (t, st)   # 풀림은 REBLOCK_GRACE 동안 다시 안 막히면 알린다
             if st == 'blocked':
@@ -264,8 +275,9 @@ class Watcher:
                     self.emit('BLOCKED지속', f'{name}({pane}) {int(mins)}분째 멈춤 — 사용자 화면에도 알림')
                     self.notify(f'herdr-flow: {name} {int(mins)}분째 창에서 멈춤', self.excerpt(pane))
             # 보고 없이 멈춘 세션: working → idle/done 뒤 quiet_min 동안 그 이름의 INBOX 줄이 없음
-            if old == 'working' and st in ('idle', 'done'):
-                if self.last_line_at.get(name, -1e18) < t - self.a.quiet_min * 60:
+            if old == 'working' and st in ('idle', 'done') and name in self.last_line:
+                waiting = '[대기' in self.last_line[name]    # [대기]를 쓰고 답을 기다리는 세션은 멈춘 게 정상
+                if not waiting and self.last_line_at[name] < t - self.a.quiet_min * 60:
                     self.quiet_since[pane] = t   # 멈추기 직전 quiet_min 안에 보고 줄이 있었으면 세지 않는다
             elif st != old and st not in ('idle', 'done'):
                 self.quiet_since.pop(pane, None)
@@ -309,6 +321,9 @@ def daemon(args):
     sd = state_dir(args)
     os.makedirs(sd, exist_ok=True)
     lock = try_lock(os.path.join(sd, 'daemon.lock'))  # noqa: F841 — 프로세스가 사는 동안 잡고 있는다
+    if lock is None:  # status가 잠깐 잡고 있었을 수 있어 1초 뒤 한 번 더
+        time.sleep(1)
+        lock = try_lock(os.path.join(sd, 'daemon.lock'))
     if lock is None:
         print(f'이미 실행 중(잠금 {sd}/daemon.lock). 새로 켜지 않는다.', flush=True)
         return 0
@@ -345,13 +360,13 @@ def daemon(args):
     else:
         emit('감시시작', f'지난 기준 이후 INBOX 새 줄부터 이어서, 오케스트레이터 {self_name or my_pane}')
 
-    w = Watcher(my_pane, self_name, args, emit, notify, screen_excerpt)
+    w = Watcher(my_pane, self_name, args, emit, notify, screen_excerpt, snapshot=read_text(snap_path))
     loop_fail = False
     while True:
         t = time.time()
         try:
             atomic_write(hb_path, str(int(t)))
-            snap, _ = w.inbox_step(read_text(snap_path), read_text(args.inbox), t)
+            snap, _ = w.inbox_step(read_text(args.inbox), t)
             if snap is not None:
                 atomic_write(snap_path, snap)
             agents, err = list_agents()

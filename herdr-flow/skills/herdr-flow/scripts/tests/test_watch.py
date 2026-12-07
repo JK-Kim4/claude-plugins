@@ -40,7 +40,8 @@ class NewLines(unittest.TestCase):
         self.assertFalse(watch.is_self_line('- [x] 끝', ''))
         # 하위 세션이 오케스트레이터 이름을 본문에 인용해도 버리지 않는다
         self.assertFalse(watch.is_self_line('- 10:00 KST [ks-s1] 끝 → [ks-orch-1] 답 부탁', 'ks-orch-1'))
-        self.assertEqual(watch.line_author('- 10:00 KST [대기] [ks-s1] x'), '')
+        self.assertEqual(watch.line_author('- [대기] 2026-12-07 15:42 KST [ks-s1] x'), 'ks-s1')
+        self.assertEqual(watch.line_author('- 10:00 KST [ks-s1] [대기 재알림] x'), 'ks-s1')
 
     def test_broken_utf8_does_not_raise(self):
         with tempfile.TemporaryDirectory() as d:
@@ -162,15 +163,53 @@ class WatcherCycle(unittest.TestCase):
 
     def test_stopped_without_report(self):
         w, me = self.w, self.me
+        w.inbox_step('- 09:00 KST [s1] P1 시작\n', 0)
         w.agents_step([me, ag('s1', 'w1:p1', 'working')], None, 0)
         w.agents_step([me, ag('s1', 'w1:p1', 'idle')], None, 1000)
         w.agents_step([me, ag('s1', 'w1:p1', 'idle')], None, 1000 + 181)
-        self.assertEqual(self.kinds(), ['보고없이멈춤'])
+        self.assertEqual(self.kinds(), ['INBOX', '보고없이멈춤'])
+
+    def test_quiet_not_for_unknown_session(self):
+        # INBOX에 쓴 적 없는 세션(사용자 탭, 리뷰어)은 턴이 끝나도 알리지 않는다
+        w, me = self.w, self.me
+        w.agents_step([me, ag(None, 'w1:p9', 'working')], None, 0)
+        w.agents_step([me, ag(None, 'w1:p9', 'idle')], None, 10)
+        w.agents_step([me, ag(None, 'w1:p9', 'idle')], None, 400)
+        self.assertEqual(self.kinds(), [])
+
+    def test_quiet_not_while_waiting(self):
+        # [대기]를 쓴 세션이 [대기 접수]에 짧게 답하고 멈춘 것은 정상
+        w, me = self.w, self.me
+        w.inbox_step('- [대기] 2026-12-07 09:00 KST [s1] 승인 요청\n', 0)
+        w.agents_step([me, ag('s1', 'w1:p1', 'idle')], None, 0)
+        w.agents_step([me, ag('s1', 'w1:p1', 'working')], None, 600)
+        w.agents_step([me, ag('s1', 'w1:p1', 'idle')], None, 615)
+        w.agents_step([me, ag('s1', 'w1:p1', 'idle')], None, 1000)
+        self.assertNotIn('보고없이멈춤', self.kinds())
+
+    def test_next_dialog_after_approval_wakes_orchestrator(self):
+        screens = iter(['창 A: rm 확인', '창 B: 다른 질문'])
+        w = watch.Watcher('w1:p0', 'orch', Args(), lambda k, x: self.ev.append((k, x)),
+                          lambda t, b: self.notes.append(t), lambda p: next(screens))
+        me = self.me
+        w.agents_step([me, ag('s1', 'w1:p1', 'blocked')], None, 0)
+        w.agents_step([me, ag('s1', 'w1:p1', 'working')], None, 15)
+        w.agents_step([me, ag('s1', 'w1:p1', 'blocked')], None, 30)
+        self.assertEqual(self.kinds(), ['BLOCKED', 'BLOCKED'])
+
+    def test_inbox_missing_keeps_baseline(self):
+        w = self.w
+        w.inbox_step('- a [s1] 1\n', 0)
+        self.ev.clear()
+        for t in (15, 30, 45):
+            self.assertEqual(w.inbox_step('', t), (None, []))   # 파일이 사라지거나 비어도
+        w.inbox_step('- a [s1] 1\n- b [s1] 2\n', 60)
+        self.assertEqual([x for _, x in self.ev], ['- b [s1] 2'])
 
     def test_report_line_just_before_idle_is_not_silent(self):
         w, me = self.w, self.me
         w.agents_step([me, ag('s1', 'w1:p1', 'working')], None, 0)
-        w.inbox_step('', '- 10:00 KST [s1] P1 끝\n', 990)
+        w.inbox_step('- 10:00 KST [s1] P1 끝\n', 990)
         w.agents_step([me, ag('s1', 'w1:p1', 'idle')], None, 1000)
         w.agents_step([me, ag('s1', 'w1:p1', 'idle')], None, 1000 + 400)
         self.assertNotIn('보고없이멈춤', self.kinds())
@@ -178,16 +217,18 @@ class WatcherCycle(unittest.TestCase):
     def test_partial_rewrite_waits_one_cycle(self):
         full = '- a [s1] 1\n- b [s1] [대기 재알림] x\n- c [s1] 3\n'
         w = self.w
-        self.assertEqual(w.inbox_step(full, full[:10], 0), (None, []))   # 다시 쓰는 도중
-        snap, out = w.inbox_step(full, full, 15)                          # 다음 주기엔 원래대로
+        w.snapshot = full
+        self.assertEqual(w.inbox_step(full[:10], 0), (None, []))   # 다시 쓰는 도중
+        snap, out = w.inbox_step(full, 15)                          # 다음 주기엔 원래대로
         self.assertEqual(out, [])
         self.assertEqual(self.notes, [])
 
     def test_realert_notifies_once(self):
         w = self.w
         line = '- b [s1] [대기 재알림] x\n'
-        w.inbox_step('', line, 0)
-        w.inbox_step('', line, 15)  # 같은 줄을 다시 받더라도
+        w.inbox_step(line, 0)
+        w.snapshot = ''             # 기준이 사라져 같은 줄을 다시 받더라도
+        w.inbox_step(line, 15)
         self.assertEqual(len(self.notes), 1)
 
     def test_relay_unread_only_counts_previous_cycles(self):

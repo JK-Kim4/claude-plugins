@@ -40,7 +40,7 @@ test "${HERDR_ENV:-}" = 1 && echo herdr || echo "herdr 밖"
 | 하위 세션 | `scripts/ctx.sh <작업 약어>-` (이름·상태·컨텍스트 %), `herdr agent list` |
 | 저장소·PR·배포 | 단계 표나 인계 문서에 적힌 것만: `git -C <repo> status -sb`, `gh pr view … --json state` 등 |
 
-- 하위 세션이 하나라도 있으면 감시가 살아 있는지 본다: `python3 <skills>/herdr-flow/scripts/watch.py status <작업 폴더>/reports/INBOX.md`(`alive=False`면 daemon, 이 세션에 relay Monitor가 없으면 relay를 `herdr-flow-verify` 1절대로 건다). `herdr agent list`에서 `blocked`인 하위 세션이 있으면 보고보다 먼저 처리한다(같은 절 「BLOCKED 알림이 오면」).
+- 하위 세션이 하나라도 있으면 감시가 살아 있는지 본다: `python3 <skills>/herdr-flow/scripts/watch.py status <작업 폴더>/reports/INBOX.md`(`daemon=없음`이면 daemon, 이 세션에 relay Monitor가 없으면 relay를 `herdr-flow-verify` 1절대로 건다). `herdr agent list`에서 `blocked`인 하위 세션이 있으면 보고보다 먼저 처리한다(같은 절 「BLOCKED 알림이 오면」).
 - 인계를 막 받은 오케스트레이터면 자기 컨텍스트도 잰다(`rules.md` 3절). 쉬는 하위 세션이 있으면 `herdr-flow-close` 2절 기준으로 정리를 제안한다.
 
 ## 4. 현황 보고 — 한 화면
