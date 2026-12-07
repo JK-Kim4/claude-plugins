@@ -48,7 +48,7 @@ esac
 for _ in $(seq 1 30); do herdr agent get "$pane" >/dev/null 2>&1 && break; /bin/sleep 2; done
 case "$kind" in reviewer|codex) ;; *) herdr agent rename "$pane" "$name" >/dev/null ;; esac
 if ! herdr agent wait "$name" --until idle --timeout 60000 >/dev/null 2>&1; then
-  echo "idle 대기 실패 — 화면 확인(확인 화면에 임의로 답하지 않는다):"
+  echo "idle 대기 실패 — 확인 창에서 멈춤. herdr-flow-verify 1절 BLOCKED 표대로 처리(작업 폴더 신뢰는 오케스트레이터가 고름, 판단 불가만 사용자에게):"
   herdr pane read "$pane" --source visible --lines 30 | grep -v '^\s*$' | tail -12
   exit 2
 fi

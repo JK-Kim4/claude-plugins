@@ -55,7 +55,7 @@ argument-hint: "[단계 ID·할 일] [페르소나: implementer|investigator|ope
 ```
 
 - 워크스페이스는 비우면 오케스트레이터와 같은 곳. cwd는 비우면 오케스트레이터 패널의 cwd(프로젝트 메모리가 cwd 기준이라 바꾸지 않는다).
-- `idle 대기 실패`가 나오면 화면을 보고 사용자에게 알린다. 시작 확인 화면에 임의로 답하지 않는다.
+- `idle 대기 실패`가 나오면 출력된 화면을 읽는다. 지시서가 정한 작업 폴더의 신뢰 확인이면 오케스트레이터가 신뢰를 고른다(`herdr agent send-keys <이름> down` → `enter`). 그 밖의 창은 `herdr-flow-verify` 1절 「BLOCKED 알림이 오면」 표대로 처리하고, 판단할 수 없을 때만 사용자에게 묻는다.
 - 페르소나 세션은 `cc --agent herdr-flow:<페르소나>`로 뜬다. 플러그인으로 설치돼 있어야 한다(로컬 스킬 복사본만 있으면 `--agent`가 정의를 못 찾는다).
 - `reviewer`(Codex)는 띄울 때마다 `scripts/latest-codex-model.sh astra`가 고른 가장 새로운 astra로 뜬다. 출력의 `model=`을 지시서와 체크리스트에 적는다.
 

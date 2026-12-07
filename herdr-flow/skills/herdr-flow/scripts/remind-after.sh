@@ -5,5 +5,5 @@
 set -euo pipefail
 min=${1:?분}; msg=${2:?할 일}
 [[ "$min" =~ ^[0-9]+$ ]] || { echo "분은 정수: $min"; exit 1; }
-/bin/sleep $(( min * 60 ))
+/bin/sleep $(( 10#$min * 60 ))
 echo "$(date '+%m/%d %H:%M') KST — ${min}분 지남: ${msg}"
