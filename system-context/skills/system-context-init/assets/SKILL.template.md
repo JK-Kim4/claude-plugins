@@ -8,7 +8,7 @@ argument-hint: "[작업 설명·티켓·작업 폴더]"
 
 <회사·프로젝트>용 프로필이다. 절차는 공용 스킬에 있다.
 
-1. Skill 도구로 `system-context:system-context`를 부른다. 인자는 이 SKILL.md가 있는 폴더의 절대 경로와 사용자의 요청 원문이다.
+1. Skill 도구로 `system-context:system-context`를 부른다. 인자는 이 SKILL.md가 있는 폴더의 절대 경로와, **이 스킬이 받은 인자 전부**다(사용자의 요청 원문, 결과 위치, 부른 스킬과 돌아갈 곳, 규모 확인 조건). 빼거나 줄이지 않는다.
 2. 없다고 나오면 설치 명령을 알려 주고 멈춘다. 절차를 짐작해서 대신하지 않는다.
    ```
    /plugin marketplace add JK-Kim4/claude-plugins

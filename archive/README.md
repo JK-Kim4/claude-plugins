@@ -35,6 +35,10 @@ archive/<스킬명>/<YYYY-MM-DD>/   교체되기 직전의 스킬 디렉터리 �
 | `herdr-handoff` | [`herdr-handoff/2026-12-07/`](herdr-handoff/2026-12-07/) | herdr-flow 0.3.2 | 인계 때 감시 daemon 넘기는 순서(herdr-flow 0.4.0) |
 | `herdr-flow`(공용 묶음) | [`herdr-flow/2026-12-02/`](herdr-flow/2026-12-02/) | herdr-flow 0.3.0 | 공용 규칙: 인계를 끝낸 세션은 자기 탭도 닫음, 유지는 프롬프트로 지정한 것만(herdr-flow 0.3.1) |
 | `herdr-flow-close` | [`herdr-flow-close/2026-12-02/`](herdr-flow-close/2026-12-02/) | herdr-flow 0.3.0 | 역할을 다한 하위 세션은 묻지 않고 닫는다는 문구(herdr-flow 0.3.1) |
+| `herdr-flow-plan` | [`herdr-flow-plan/2026-12-24/`](herdr-flow-plan/2026-12-24/) | herdr-flow 0.4.1 | 인터뷰 앞에 「컨텍스트 모으기」 절 추가, 절 번호 하나씩 밀림(herdr-flow 0.5.0) |
+| `herdr-flow`(공용 묶음) | [`herdr-flow/2026-12-24/`](herdr-flow/2026-12-24/) | herdr-flow 0.4.1 | 작업 폴더에 `context.md`, 계획 틀에서 사실 번호 참조(herdr-flow 0.5.0) |
+| `system-context` | [`system-context/2026-12-24/`](system-context/2026-12-24/) | system-context 0.1.0 | 다른 스킬의 한 단계로 불렸을 때의 결과 위치·규모 확인·돌아가기, 「진행 중인 변경」 절(system-context 0.1.1) |
+| `system-context-init` | [`system-context-init/2026-12-24/`](system-context-init/2026-12-24/) | system-context 0.1.0 | 프로필 스킬 템플릿이 받은 인자를 모두 넘김(system-context 0.1.1) |
 
 ## 주의
 
