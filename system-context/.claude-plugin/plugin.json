@@ -1,0 +1,17 @@
+{
+  "name": "system-context",
+  "version": "0.1.0",
+  "description": "설계·구현·버그 분석 전에 지금 시스템이 어떻게 동작하는지 조사해 확인한 사실만 context.md에 남긴다(system-context). 모든 원천에 판정을 남기고, 서브 에이전트가 찾은 것은 메인 에이전트가 원천을 직접 열어 대조한다. 회사·프로젝트마다 다른 원천 목록과 읽는 법은 플러그인 밖의 프로필 스킬에 두고, 프로필은 초기 설정 스킬(system-context-init)이 만든다. python3 stdlib만 사용.",
+  "author": {
+    "name": "JK-Kim4"
+  },
+  "keywords": [
+    "context",
+    "investigation",
+    "codebase",
+    "subagent",
+    "verification",
+    "onboarding"
+  ],
+  "license": "MIT"
+}

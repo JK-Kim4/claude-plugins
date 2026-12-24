@@ -1,6 +1,6 @@
 # jongwan-plugins 마켓플레이스
 
-jongwan의 Claude Code 플러그인 마켓플레이스. 열 개의 플러그인을 제공한다. 목록의 정본은 `.claude-plugin/marketplace.json`이다.
+jongwan의 Claude Code 플러그인 마켓플레이스. 열한 개의 플러그인을 제공한다. 목록의 정본은 `.claude-plugin/marketplace.json`이다.
 
 | 플러그인 | 버전 | 구성 | 설명 |
 |----------|------|------|------|
@@ -14,13 +14,14 @@ jongwan의 Claude Code 플러그인 마켓플레이스. 열 개의 플러그인�
 | **ezpz** | 0.1.0 | 스킬 1 | 이지피지. 조건·규칙·흐름이 실제 화면이나 결과에 어떻게 나타나는지 목업·칸 격자·흐름·시간표 그림으로 한 장면씩 보여 주는 그림책 형식 설명 문서(HTML). 표지에 확인할 것, 마지막 장에 조직이 정할 것. 게시 전 점검 스크립트 포함. |
 | **breach-watch** | 0.2.0 | 스킬 3 | 최근 국내·해외 해킹 사고(AI 관여 포함)를 근본 원인별로 분류한 버전 관리 카탈로그(사건 85·점검 57)로 현재 시스템을 읽기 전용 점검(breach-audit), 쉬운 HTML 보고서 생성(breach-report), 새 사고 조사·카탈로그 버전 갱신(breach-update). 증분 점검 지원. |
 | **herdr-flow** | 0.4.1 | 스킬 8 · agent 7 | Herdr 위에서 오케스트레이터 세션이 계획·지시·대조를, 하위 세션이 구현을 맡는 작업 방식. 진입점(herdr-flow)·계획(herdr-flow-plan)·지시서(herdr-flow-brief)·대조(herdr-flow-verify)·승인 게이트(herdr-flow-gate)·설계 토론(herdr-flow-debate)·마무리(herdr-flow-close)·인계(herdr-handoff). 일 종류마다 모델을 정해 둔 페르소나 agent 7개를 새 탭 세션과 서브에이전트에 같이 쓴다. |
+| **system-context** | 0.1.0 | 스킬 2 | 설계·구현·버그 분석 전 시스템 조사. 모든 원천에 판정을 남기고 메인 에이전트가 직접 대조한 사실만 `context.md`에 쓴다(system-context). 회사별 원천 목록·읽는 법은 플러그인 밖 프로필에 두고 초기 설정(system-context-init)이 만든다. |
 
 ## 구성
 
 ```
 claude-plugins/
 ├── .claude-plugin/
-│   └── marketplace.json          # 마켓플레이스 카탈로그 (플러그인 10개)
+│   └── marketplace.json          # 마켓플레이스 카탈로그 (플러그인 11개)
 ├── document-generator/
 │   ├── .claude-plugin/plugin.json
 │   └── skills/doc-writing/         # SKILL.md · reference/ · templates/docset/
@@ -75,6 +76,12 @@ claude-plugins/
 │       ├── herdr-flow-debate/      # SKILL.md
 │       ├── herdr-flow-close/       # SKILL.md
 │       └── herdr-handoff/          # SKILL.md · scripts/context.sh
+├── system-context/
+│   ├── .claude-plugin/plugin.json
+│   ├── README.md
+│   └── skills/
+│       ├── system-context/         # SKILL.md · references/(프로필 형식·함정·지시서) · assets/context.md · scripts/(context_tool·repo_scan) · tests/
+│       └── system-context-init/    # SKILL.md · assets/SKILL.template.md
 ├── archive/                      # 스킬 이전 버전 보관 — archive/<스킬명>/<교체일>/
 ├── docs/                         # design/(플러그인 설계) · research/ · review/(설계·구현 리뷰 기록)
 └── pr-automator/                 # 마켓플레이스 목록에 없음 — 설치 대상 아님
@@ -99,6 +106,7 @@ claude-plugins/
 /plugin install dlc@jongwan-plugins
 /plugin install ezpz@jongwan-plugins
 /plugin install breach-watch@jongwan-plugins
+/plugin install system-context@jongwan-plugins
 ```
 
 > 로컬 개발·테스트: `/plugin marketplace add <이 저장소를 클론한 경로>`
@@ -128,6 +136,8 @@ Codex·Gemini CLI 등 다른 에이전트는 스킬만 `npx skills add JK-Kim4/c
 - **ezpz**: 자동 트리거를 좁혀 두었다. 프롬프트에 "ezpz", "이지피지", "그림책"을 적거나 `/ezpz:ezpz`로 부를 때만 동작하고, 일반 문서 요청은 document-generator가 맡는다. 게시 전 `python3 -I <스킬 경로>/check/check.py <파일>`이 0건이어야 한다.
 
 - **herdr-flow**: 하위 세션 기동·감시는 Herdr 패널 안에서만 동작한다. 스킬은 "작업 이어서", "계획 세워줘", "하위 세션 만들어서 맡겨", "결과 대조해", "머지해", "둘이 논의해서", "마무리하자" 등으로 트리거, `herdr-handoff`는 `/herdr-flow:herdr-handoff`로 직접 부른다. 페르소나는 `cc --agent herdr-flow:<페르소나>`(새 탭)나 Agent 도구 `herdr-flow:<페르소나>`(서브에이전트)로 쓴다. 구성·전제는 `herdr-flow/README.md`.
+
+- **system-context**: 회사·프로젝트마다 처음 한 번 "이 회사에서 쓸 수 있게 해줘" 또는 `/system-context:system-context-init`으로 프로필 스킬(`<이름>-context`)을 만든다. 그다음부터는 "컨텍스트 모아줘", "사전 조사", "영향 범위 조사"로 프로필 스킬이 불린다. 프로필에는 내부 정보가 들어가므로 공개 저장소에 올리지 않는다. 설명은 `system-context/README.md`.
 
 ## 스킬 버전 관리
 
